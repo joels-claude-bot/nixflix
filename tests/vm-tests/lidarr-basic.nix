@@ -110,6 +110,13 @@ pkgsUnfree.testers.runNixOSTest {
             scrubAudioTags = false;
             embedCoverArt = false;
           };
+          naming = {
+            replaceIllegalCharacters = false;
+            colonReplacementFormat = "spaceDash";
+            standardTrackFormat = "{Album Title}/{track:00} - {Track Title}";
+            multiDiscTrackFormat = "{Album Title}/Disc {medium:00}/{track:00} - {Track Title}";
+            artistFolderFormat = "{Artist CleanName}";
+          };
         };
       };
 
@@ -383,6 +390,22 @@ pkgsUnfree.testers.runNixOSTest {
     assert mp['scrubAudioTags'] == False, "scrubAudioTags not set"
     assert mp['embedCoverArt'] == False, "embedCoverArt not set"
     print("Metadata provider configured successfully!")
+
+    machine.wait_for_unit("lidarr-naming.service", timeout=60)
+
+    naming_response = machine.succeed(
+        "curl -s -H 'X-Api-Key: 5678efgh5678efgh5678efgh5678efgh' "
+        "http://127.0.0.1:8686/api/v1/config/naming"
+    )
+    naming = json.loads(naming_response)
+    print(f"Naming: {naming_response}")
+    assert naming['renameTracks'] == True, "renameTracks should default to true"
+    assert naming['replaceIllegalCharacters'] == False, "replaceIllegalCharacters not set"
+    assert naming['colonReplacementFormat'] == 2, "colonReplacementFormat spaceDash should be 2"
+    assert naming['standardTrackFormat'] == "{Album Title}/{track:00} - {Track Title}", "standardTrackFormat not set"
+    assert naming['multiDiscTrackFormat'] == "{Album Title}/Disc {medium:00}/{track:00} - {Track Title}", "multiDiscTrackFormat not set"
+    assert naming['artistFolderFormat'] == "{Artist CleanName}", "artistFolderFormat not set"
+    print("Naming configured successfully!")
 
     machine.succeed("pgrep -u testuser Lidarr")
   '';
